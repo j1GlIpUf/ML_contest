@@ -7,6 +7,7 @@ from research.tail_models import booster
 
 
 def bootstrap_draws(clients, m, fit, ids, table):
+    WORK.mkdir(exist_ok=True, parents=True)
     cols = pd.read_csv(ROOT/f'research/results/tail_selected_{m}.csv').feature.tolist()
     x = pd.concat([pd.read_parquet(CACHE/f'features_{i}.parquet',columns=cols) for i in range(1,m+1)])
     draws = [table.lightgbm_plain.to_numpy()]

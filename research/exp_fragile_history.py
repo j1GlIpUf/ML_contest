@@ -62,10 +62,10 @@ def diagnostics(age,cat):
     last = cat==cat[:,:,:1]
     pure = np.all(last,axis=-1)
     idx = np.arange(age.shape[-1])
-    same_pair = (cat[:,:,1:]==cat[:,:,:1]) & (cat[:,:,:-1]==cat[:,:,1:2])
+    reverse_pair = (cat[:,:,1:]==cat[:,:,:1]) & (cat[:,:,:-1]==cat[:,:,1:2])
     # The past successor of the last observed category has a known date.
     successor = np.min(np.where(last[:,:,1:],age[:,:,:-1],np.inf),axis=-1)
-    pair_age = np.min(np.where(same_pair,age[:,:,:-1],np.inf),axis=-1)
+    pair_age = np.min(np.where(reverse_pair,age[:,:,:-1],np.inf),axis=-1)
     same_index = np.where(last & (idx>0),age,np.inf).min(axis=-1)
     due = period-recent
     return dict(regular=center(due), homogeneous=pure.astype(float), phase=pure*center(due),
@@ -74,13 +74,14 @@ def diagnostics(age,cat):
                 dispersion=np.log1p(np.median(abs(gap-period[:,:,None]),axis=-1)))
 
 
-def run():
+def run(ablate=False):
     WORK.mkdir(exist_ok=True,parents=True)
     cohort = pd.read_parquet(CACHE/'cohorts.parquet')
     extra = features(cohort)
     jan = [pd.read_parquet(ROOT/f'research/oof/january_fold_{i}.parquet').quarters for i in range(5)]
     quarters = pd.concat(jan+[pd.read_parquet(ROOT/f'research/oof/scores_{m}.parquet').quarters for m in (2,3)])
     results = []
+    name = "fragile_ablation" if ablate else "fragile_history"
     for m in (2,3,4):
         fit = cohort.index[cohort.scoring_date.dt.month<m]
         ids = cohort.index[cohort.scoring_date.dt.month==m]
@@ -88,10 +89,13 @@ def run():
         cols = pd.read_csv(RESULTS/f'tail_selected_{m}.csv').feature.tolist()
         core = pd.concat([pd.read_parquet(CACHE/f'features_{i}.parquet',columns=cols) for i in range(1,m+1)])
         n = pd.read_parquet(CACHE/f'features_{m}.parquet',columns=['n_orders']).n_orders
-        for variant in ('core','fragility','combined'):
+        variants = {'core':core,'fragility':extra,'combined':core.join(extra)}
+        if ablate:
+            intact = extra.columns.str.endswith('_intact')
+            variants = {'intact':core.join(extra.loc[:,intact]), 'deletions':core.join(extra.loc[:,~intact])}
+        for variant,x in variants.items():
             if m==4 and variant!=best['variant']:
                 continue
-            x = {'core':core,'fragility':extra,'combined':core.join(extra)}[variant]
             params = dict(objective='binary',verbosity=-1,num_threads=4,num_leaves=9,min_data_in_leaf=100,
                           learning_rate=.035,feature_fraction=.55,lambda_l2=18,seed=115)
             model = lgb.train(params,lgb.Dataset(x.loc[fit],label=cohort.target.loc[fit],
@@ -104,12 +108,12 @@ def run():
             else:
                 save_submission(candidate,'fragile_history')
         if m<4:
-            pd.DataFrame(results).to_csv(RESULTS/'fragile_history.csv',index=False)
+            pd.DataFrame(results).to_csv(RESULTS/f'{name}.csv',index=False)
         if m==2:
             best=max(results,key=lambda r:r['ap20'])
         if m==3:
             march=next(r for r in results if r['month']==3 and r['variant']==best['variant'])
-            if best['variant']=='core' or best['ap20']<=.7792258724850396 or march['ap20']<=.7856806473454622:
+            if ablate or best['variant']=='core' or best['ap20']<=.7792258724850396 or march['ap20']<=.7856806473454622:
                 break
 
 

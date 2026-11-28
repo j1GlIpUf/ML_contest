@@ -1,5 +1,4 @@
 """Boost on sampled buyer/nonbuyer swaps with exact AP@20% swap costs."""
-from pathlib import Path
 import lightgbm as lgb
 import numpy as np
 import pandas as pd
@@ -49,7 +48,7 @@ def ap_objective(months, seed):
                 weighted = np.r_[0,np.cumsum(labels/ranks)]
                 impact = (count[i]+1)/(i+1) + weighted[np.minimum(j,k)]-weighted[i+1]
                 impact -= np.where(j<k,(1+count[j]-labels[i])/(j+1),0)
-                # Undo head oversampling and scale curvature to conventional boosting units.
+                # Scale by stratum size. Within-head pairs contribute in all three strata.
                 weight = impact*(len(buyers)*len(others)/size)
                 prob = expit(scores[idx[n]]-scores[idx[p]])
                 slope = weight*prob
