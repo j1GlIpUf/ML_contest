@@ -1,6 +1,8 @@
 # Lamoda × ВШЭ · Кто купит снова?
 
-Модель ранжирует 25 000 клиентов по вероятности покупки в ближайшие три месяца. Лучший подтверждённый public AP@20% — **0,77518** у [stability_gate](research/results/stability_gate_kaggle.zip). По сообщению участника, следующая посылка fragile_history получила **0,77390**, хотя локально опередила stability_gate на обоих месяцах. Ближайшая цель на Kaggle — **0,79**. [Прогноз рекордной модели](research/results/stability_gate_kaggle.csv) · [Журнал экспериментов](RESEARCH.md)
+Модель ранжирует 25 000 клиентов по вероятности покупки в ближайшие три месяца. Подтверждённый public AP@20% — **0,77863** у department_precision_band против **0,77746** у department_confirmation. Цель на Kaggle — **0,80**. [Рекордная посылка](research/results/department_precision_band_kaggle.csv) · [Журнал экспериментов](RESEARCH.md)
+
+Следующий кандидат, recipient_destination, получил локальный AP@20% **0,781372** в феврале и **0,787390** в марте. Публичный результат пока неизвестен. [CSV для Kaggle](research/results/recipient_destination_kaggle.csv) · [Отчёт](research/results/recipient_destination.csv)
 
 | Решение | Ноутбук | Готовый прогноз |
 |---|---|---|
